@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>MindWeave — Offline</title>
+    <title>Flexge LiveBoard — Offline</title>
     <style>
       :root {
         color-scheme: dark;
@@ -84,20 +84,20 @@
   <body>
     <main class="card">
       <div class="mark" aria-hidden="true">M</div>
-      <h1>Unable to connect to MindWeave</h1>
+      <h1>Unable to connect to Flexge LiveBoard</h1>
       <p>
-        Check your internet connection to sync the latest published version of MindWeave and your
+        Check your internet connection to sync the latest published version of Flexge LiveBoard and your
         collaborative boards.
       </p>
       <button id="retry-btn" type="button">Try again</button>
-      <div class="hint" id="status-hint">MindWeave will reconnect automatically once online.</div>
+      <div class="hint" id="status-hint">Flexge LiveBoard will reconnect automatically once online.</div>
     </main>
     <script>
       const retryBtn = document.getElementById('retry-btn');
       const statusHint = document.getElementById('status-hint');
 
       function reconnect() {
-        statusHint.textContent = 'Reconnecting to MindWeave...';
+        statusHint.textContent = 'Reconnecting to Flexge LiveBoard...';
         if (window.mindweaveDesktop && typeof window.mindweaveDesktop.reloadPublishedApp === 'function') {
           window.mindweaveDesktop.reloadPublishedApp();
         } else {

@@ -1,4 +1,4 @@
-# MindWeave Security Specification (Phase 0)
+# Flexge LiveBoard Security Specification (Phase 0)
 
 ## 1. Data Invariants
 1. **Owner Immutability & Identity Integrity**: A `Workspace`, `MindMap`, and `MindMapTree` (`maps/{mapId}/state/tree`) can only be created with `ownerId == request.auth.uid` and `email_verified == true`. `ownerId`, `id`, and `createdAt` are immutable after creation.

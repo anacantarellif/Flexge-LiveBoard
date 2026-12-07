@@ -29,7 +29,7 @@ contextBridge.exposeInMainWorld('mindweaveDesktop', {
     if (!payload || typeof payload !== 'object') return;
     ipcRenderer.send('desktop:notify', {
       id: typeof payload.id === 'string' ? payload.id.slice(0, 128) : '',
-      title: typeof payload.title === 'string' ? payload.title.slice(0, 120) : 'MindWeave',
+      title: typeof payload.title === 'string' ? payload.title.slice(0, 120) : 'Flexge LiveBoard',
       body: typeof payload.body === 'string' ? payload.body.slice(0, 240) : '',
       targetKind: typeof payload.targetKind === 'string' ? payload.targetKind.slice(0, 32) : undefined,
       targetId: typeof payload.targetId === 'string' ? payload.targetId.slice(0, 128) : undefined,

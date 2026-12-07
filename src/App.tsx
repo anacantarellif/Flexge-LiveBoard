@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { onAuthStateChanged, type User } from 'firebase/auth';
 import { MotionConfig } from 'motion/react';
 import { Loader2 } from 'lucide-react';
-import { AchievementUnlockModal } from './components/AchievementUnlockModal';
 import { AuthLanding } from './components/AuthLanding';
 import { AvatarCustomizer, AvatarOnboarding } from './components/AvatarCustomizer';
 import { Dashboard } from './components/Dashboard';
@@ -30,7 +29,6 @@ import {
   deleteNotification,
   markAllNotificationsRead,
   markNotificationRead,
-  recordGamificationProgress,
   subscribeToIndividualMaps,
   subscribeToUserMaps,
   subscribeToUserNotifications,
@@ -38,11 +36,6 @@ import {
   subscribeToUserWorkspaces,
   syncUserProfile,
 } from './lib/firestoreSync';
-import {
-  ACHIEVEMENT_BY_ID,
-  evaluateGamification,
-  type AchievementDefinition,
-} from './lib/gamification';
 import { LESSON_TEMPLATES, type LessonTemplateId } from './lib/lessonTemplates';
 import {
   defaultPixelAvatar,
@@ -50,7 +43,6 @@ import {
   type PixelAvatarConfig,
 } from './lib/pixelAvatar';
 import type {
-  AchievementId,
   AppNotification,
   CollaboratorPresence,
   MindMapMeta,
@@ -139,19 +131,12 @@ function AppContent() {
   const [demoTemplateId, setDemoTemplateId] = useState<LessonTemplateId | null>(
     initialParams.demoTemplateId
   );
-  const [profileTab, setProfileTab] = useState<'details' | 'achievements' | 'account' | null>(null);
+  const [profileTab, setProfileTab] = useState<'details' | 'account' | null>(null);
   const [avatarEditorUserId, setAvatarEditorUserId] = useState<string | null>(null);
   const [avatarOverride, setAvatarOverride] = useState<{
     uid: string;
     avatar: PixelAvatarConfig;
   } | null>(null);
-
-  // Achievement unlock celebration queue & replay inspection modal
-  const [unlockQueue, setUnlockQueue] = useState<AchievementDefinition[]>([]);
-  const [unlockQueueIdx, setUnlockQueueIdx] = useState(0);
-  const [replayAchievement, setReplayAchievement] = useState<AchievementDefinition | null>(null);
-  const hydratedGamificationUidRef = useRef<string | null>(null);
-  const persistedUnlockIdsRef = useRef<Set<AchievementId>>(new Set());
 
   // Persistent notifications, live toast queue & Focus Mode
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
@@ -238,11 +223,6 @@ function AppContent() {
         setLoadingMaps(false);
         setLoadingWorkspaces(false);
         setProfileTab(null);
-        setUnlockQueue([]);
-        setUnlockQueueIdx(0);
-        setReplayAchievement(null);
-        hydratedGamificationUidRef.current = null;
-        persistedUnlockIdsRef.current.clear();
         notificationsHydratedUidRef.current = null;
         seenNotificationIdsRef.current.clear();
         peerJoinDedupeRef.current.clear();
@@ -257,8 +237,6 @@ function AppContent() {
     setLoadingProfile(true);
     setLoadingMaps(true);
     setLoadingWorkspaces(true);
-    hydratedGamificationUidRef.current = null;
-    persistedUnlockIdsRef.current.clear();
     notificationsHydratedUidRef.current = null;
     seenNotificationIdsRef.current.clear();
 
@@ -380,86 +358,6 @@ function AppContent() {
     return Array.from(byId.values()).filter((m) => m.boardType === 'whiteboard');
   }, [directMaps, workspaceMaps]);
 
-  // Gamification evaluation & automatic glowing 3D unlock celebration
-  const gamification = useMemo(
-    () =>
-      evaluateGamification({
-        uid: user?.uid || '',
-        profile: userProfile,
-        maps,
-        workspaces,
-      }),
-    [maps, user?.uid, userProfile, workspaces]
-  );
-
-  useEffect(() => {
-    if (!user || !emailVerified || loadingProfile || loadingMaps || loadingWorkspaces || !userProfile) {
-      return;
-    }
-
-    const existingIds = userProfile.unlockedAchievements ?? [];
-    for (const id of existingIds) {
-      persistedUnlockIdsRef.current.add(id);
-    }
-
-    const freshToPersist = gamification.newlyUnlocked.filter(
-      (ach) => !persistedUnlockIdsRef.current.has(ach.id)
-    );
-
-    // First hydration pass: silently backfill any historical achievements already met
-    // so reloading the page does not pop up old badges.
-    if (hydratedGamificationUidRef.current !== user.uid) {
-      hydratedGamificationUidRef.current = user.uid;
-      if (freshToPersist.length > 0) {
-        const ids = freshToPersist.map((a) => a.id);
-        for (const id of ids) persistedUnlockIdsRef.current.add(id);
-        void recordGamificationProgress(user.uid, { unlockIds: ids });
-      }
-      return;
-    }
-
-    // Live earned achievements during this session: persist and either defer to
-    // notifications when focused (inside a board or Focus Mode enabled) or celebrate immediately.
-    if (freshToPersist.length > 0) {
-      const ids = freshToPersist.map((a) => a.id);
-      for (const id of ids) persistedUnlockIdsRef.current.add(id);
-      void recordGamificationProgress(user.uid, { unlockIds: ids });
-
-      const isUserFocused = focusMode || activeMapId !== null;
-      if (isUserFocused) {
-        const actorName =
-          userProfile.displayName || user.displayName || user.email?.split('@')[0] || 'You';
-        for (const ach of freshToPersist) {
-          void createUserNotification(user.uid, {
-            actorUid: user.uid,
-            actorName,
-            type: 'achievement_unlocked',
-            title: `Achievement unlocked: ${ach.title}`,
-            message: `${ach.description} (+${ach.xp} XP) — Open anytime to view your 3D badge.`,
-            targetKind: 'achievement',
-            achievementId: ach.id,
-          });
-        }
-      } else {
-        setUnlockQueue((prev) => {
-          const existingQueueIds = new Set(prev.map((p) => p.id));
-          const additions = freshToPersist.filter((a) => !existingQueueIds.has(a.id));
-          return additions.length > 0 ? [...prev, ...additions] : prev;
-        });
-      }
-    }
-  }, [
-    activeMapId,
-    emailVerified,
-    focusMode,
-    gamification.newlyUnlocked,
-    loadingMaps,
-    loadingProfile,
-    loadingWorkspaces,
-    user,
-    userProfile,
-  ]);
-
   useEffect(() => {
     const onPopState = () => {
       const parsed = parseUrlParams();
@@ -556,7 +454,7 @@ function AppContent() {
     navigateToWorkspace(activeWorkspaceId);
   }, [activeWorkspaceId, navigateToWorkspace]);
 
-  const openProfile = (tab: 'details' | 'achievements' | 'account' = 'details') => {
+  const openProfile = (tab: 'details' | 'account' = 'details') => {
     setActiveMapId(null);
     setProfileTab(tab);
   };
@@ -592,13 +490,6 @@ function AppContent() {
     onNotificationClick: (payload) => {
       if (user && payload.id) {
         void markNotificationRead(user.uid, payload.id);
-      }
-      if (payload.achievementId) {
-        const ach = ACHIEVEMENT_BY_ID[payload.achievementId as AchievementId];
-        if (ach) {
-          setReplayAchievement(ach);
-        }
-        return;
       }
       if (payload.targetKind === 'map' && payload.targetId) {
         navigateToMap(payload.targetId);
@@ -644,13 +535,6 @@ function AppContent() {
     (notification: AppNotification) => {
       if (user && !notification.read) {
         void markNotificationRead(user.uid, notification.id);
-      }
-      if (notification.achievementId) {
-        const ach = ACHIEVEMENT_BY_ID[notification.achievementId];
-        if (ach) {
-          setReplayAchievement(ach);
-        }
-        return;
       }
       if (notification.type === 'access_revoked') {
         return;
@@ -784,7 +668,6 @@ function AppContent() {
     }
     setAvatarOverride({ uid: user.uid, avatar: nextAvatar });
     setAvatarEditorUserId(null);
-    void recordGamificationProgress(user.uid, { avatarCustomized: true });
   };
 
   if (!avatar) {
@@ -825,17 +708,6 @@ function AppContent() {
 
   const onCustomizeAvatar = () => setAvatarEditorUserId(user.uid);
 
-  const activeCelebration = unlockQueue[unlockQueueIdx] ?? null;
-
-  const handleDismissCelebration = () => {
-    if (unlockQueueIdx + 1 < unlockQueue.length) {
-      setUnlockQueueIdx((idx) => idx + 1);
-    } else {
-      setUnlockQueue([]);
-      setUnlockQueueIdx(0);
-    }
-  };
-
   return (
     <>
       {activeMapId ? (
@@ -857,19 +729,16 @@ function AppContent() {
           profile={userProfile}
           maps={maps}
           workspaces={workspaces}
-          gamification={gamification}
           avatar={avatar}
           appTheme={appTheme}
           initialTab={profileTab}
           onBack={() => setProfileTab(null)}
           onCustomizeAvatar={onCustomizeAvatar}
-          onInspectAchievement={(ach) => setReplayAchievement(ach)}
         />
       ) : (
         <Dashboard
           user={user}
           userProfile={userProfile}
-          gamification={gamification}
           maps={maps}
           workspaces={workspaces}
           selectedWorkspaceId={activeWorkspaceId}
@@ -892,22 +761,6 @@ function AppContent() {
           onSave={onSaveAvatar}
         />
       )}
-
-      {/* Celebratory 3D Achievement Unlock Modal (live unlocks when not focused) */}
-      <AchievementUnlockModal
-        achievement={activeCelebration}
-        queueIndex={unlockQueueIdx}
-        queueTotal={unlockQueue.length}
-        onNext={handleDismissCelebration}
-        onViewProfile={() => openProfile('achievements')}
-      />
-
-      {/* 3D Emblem Showcase Replay Modal (clicking earned badge in Profile or Notification) */}
-      <AchievementUnlockModal
-        achievement={activeCelebration ? null : replayAchievement}
-        isReplay
-        onNext={() => setReplayAchievement(null)}
-      />
 
       {/* Live non-blocking notification toasts (silenced automatically in Focus Mode) */}
       <NotificationToastStack

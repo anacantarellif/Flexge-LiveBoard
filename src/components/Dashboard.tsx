@@ -3,7 +3,6 @@ import type { User } from 'firebase/auth';
 import { signOut } from 'firebase/auth';
 import { AnimatePresence, motion } from 'motion/react';
 import {
-  Award,
   BookOpen,
   Check,
   ChevronDown,
@@ -43,7 +42,6 @@ import {
   moveMapToWorkspace,
   updateWorkspace,
 } from '../lib/firestoreSync';
-import type { GamificationSummary } from '../lib/gamification';
 import {
   LESSON_TEMPLATES,
   type LessonTemplateCategory,
@@ -71,7 +69,6 @@ import { WorkspaceShareModal } from './WorkspaceShareModal';
 interface DashboardProps {
   user: User;
   userProfile: UserProfileDoc | null;
-  gamification: GamificationSummary;
   maps: MindMapMeta[];
   workspaces: WorkspaceMeta[];
   selectedWorkspaceId: string | null;
@@ -80,7 +77,7 @@ interface DashboardProps {
   appTheme: AppTheme;
   onToggleTheme: () => void;
   onOpenMap: (mapId: string) => void;
-  onOpenProfile: (tab?: 'details' | 'achievements' | 'account') => void;
+  onOpenProfile: (tab?: 'details' | 'account') => void;
   avatar: PixelAvatarConfig;
   onCustomizeAvatar: () => void;
   notificationProps: Omit<NotificationCenterProps, 'tone' | 'isInsideBoard'>;
@@ -122,7 +119,6 @@ function canEditWorkspace(ws: WorkspaceMeta, uid: string): boolean {
 function SidebarProfile({
   user,
   userProfile,
-  gamification,
   avatar,
   onCustomizeAvatar,
   onOpenProfile,
@@ -133,7 +129,6 @@ function SidebarProfile({
   DashboardProps,
   | 'user'
   | 'userProfile'
-  | 'gamification'
   | 'avatar'
   | 'onCustomizeAvatar'
   | 'onOpenProfile'
@@ -223,7 +218,7 @@ function SidebarProfile({
             <div className="min-w-0">
               <p className="truncate text-xs font-semibold text-dashboard-text">{displayName}</p>
               <p className="truncate text-[11px] tabular-nums text-dashboard-muted">
-                Lv. {gamification.level} · {gamification.unlockedCount}/{gamification.totalCount} badges
+                {user.email}
               </p>
             </div>
           </div>
@@ -252,23 +247,6 @@ function SidebarProfile({
         >
           <UserCog className="size-4 text-dashboard-accent" />
           Profile & Settings
-        </button>
-        <button
-          type="button"
-          disabled={signingOut}
-          onClick={() => {
-            setOpen(false);
-            onOpenProfile('achievements');
-          }}
-          className="flex w-full cursor-pointer items-center justify-between gap-2.5 rounded-lg px-2.5 py-2 text-left text-xs font-medium text-dashboard-text hover:bg-dashboard-raised disabled:opacity-60"
-        >
-          <span className="flex items-center gap-2.5">
-            <Award className="size-4 text-dashboard-accent" />
-            <span>Achievements</span>
-          </span>
-          <span className="text-[11px] tabular-nums text-dashboard-muted">
-            {gamification.unlockedCount}/{gamification.totalCount}
-          </span>
         </button>
         <button
           type="button"
@@ -479,7 +457,6 @@ function BoardActionsMenu({
 export function Dashboard({
   user,
   userProfile,
-  gamification,
   maps,
   workspaces,
   selectedWorkspaceId,
@@ -1088,58 +1065,9 @@ export function Dashboard({
       <div className={`shrink-0 space-y-2 ${collapsed ? 'px-2 py-3' : 'p-3'}`}>
         <PWAInstallButton variant={collapsed ? 'sidebar-icon' : 'sidebar'} />
 
-        {/* Compact Level & Gamification Progress Shortcut */}
-        {collapsed ? (
-          <Tooltip
-            content={`Lv. ${gamification.level} · ${gamification.levelTitle} (${gamification.totalXp} XP)`}
-            side="right"
-            wrapperClassName="flex justify-center"
-          >
-            <button
-              type="button"
-              onClick={() => {
-                setMobileNavOpen(false);
-                onOpenProfile('achievements');
-              }}
-              aria-label={`Achievements: Level ${gamification.level}`}
-              className="grid size-10 cursor-pointer place-items-center rounded-xl bg-dashboard-surface/75 text-dashboard-accent transition-colors hover:bg-dashboard-surface"
-            >
-              <Award className="size-4" />
-            </button>
-          </Tooltip>
-        ) : (
-          <button
-            type="button"
-            onClick={() => {
-              setMobileNavOpen(false);
-              onOpenProfile('achievements');
-            }}
-            className="block w-full cursor-pointer rounded-xl bg-dashboard-surface/75 px-3 py-2 text-left transition-colors hover:bg-dashboard-surface"
-          >
-            <div className="flex items-center justify-between gap-2 text-[11px]">
-              <span className="inline-flex items-center gap-1.5 font-semibold text-dashboard-text">
-                <Award className="size-3.5 text-dashboard-accent" />
-                <span>
-                  Lv. {gamification.level} · {gamification.levelTitle}
-                </span>
-              </span>
-              <span className="tabular-nums text-dashboard-muted">
-                {gamification.totalXp} XP
-              </span>
-            </div>
-            <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-dashboard-raised">
-              <div
-                className="h-full rounded-full bg-dashboard-primary transition-all duration-300"
-                style={{ width: `${gamification.levelProgressPct}%` }}
-              />
-            </div>
-          </button>
-        )}
-
         <SidebarProfile
           user={user}
           userProfile={userProfile}
-          gamification={gamification}
           avatar={avatar}
           collapsed={collapsed}
           onCustomizeAvatar={onCustomizeAvatar}

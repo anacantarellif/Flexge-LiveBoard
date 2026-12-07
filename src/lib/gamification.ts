@@ -67,7 +67,7 @@ export const ACHIEVEMENTS: readonly AchievementDefinition[] = [
     id: 'first_map',
     title: 'First Spark',
     subtitle: 'Creation Milestone',
-    description: 'Create your very first mind map or whiteboard in MindWeave.',
+    description: 'Create your very first mind map or whiteboard in Flexge LiveBoard.',
     track: 'creation',
     tier: 'bronze',
     xp: 100,

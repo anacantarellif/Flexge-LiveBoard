@@ -30,7 +30,7 @@ export interface NotificationCenterProps {
   tone?: 'dashboard' | 'canvas-dark' | 'canvas-light';
 }
 
-type FilterTab = 'all' | 'unread' | 'achievements' | 'collaboration';
+type FilterTab = 'all' | 'unread' | 'collaboration';
 
 function getNotificationTimeMs(value: unknown): number {
   if (!value) return 0;
@@ -137,7 +137,6 @@ export function NotificationCenter({
   const filtered = useMemo(() => {
     return notifications.filter((item) => {
       if (tab === 'unread') return !item.read;
-      if (tab === 'achievements') return item.type === 'achievement_unlocked';
       if (tab === 'collaboration') {
         return (
           item.type === 'board_member_joined' ||
@@ -254,10 +253,8 @@ export function NotificationCenter({
                 </div>
                 <p className="mt-0.5 text-[11px] leading-snug text-dashboard-muted">
                   {focusMode
-                    ? 'Popups & achievement modals are silenced and saved here.'
-                    : isInsideBoard
-                    ? 'Achievements are automatically saved here while editing.'
-                    : 'Silence live popups and defer achievement modals for later.'}
+                    ? 'Live popups are silenced and saved here.'
+                    : 'Silence live popups and read them here later.'}
                 </p>
               </div>
               <button
@@ -285,7 +282,6 @@ export function NotificationCenter({
                   { id: 'all', label: 'All' },
                   { id: 'unread', label: 'Unread' },
                   { id: 'collaboration', label: 'Collab' },
-                  { id: 'achievements', label: 'Badges' },
                 ] as const
               ).map((item) => (
                 <button
@@ -313,14 +309,10 @@ export function NotificationCenter({
                   <p className="text-xs font-semibold text-dashboard-text">
                     {tab === 'unread'
                       ? 'All caught up'
-                      : tab === 'achievements'
-                      ? 'No saved badge alerts'
                       : 'No notifications yet'}
                   </p>
                   <p className="mt-1 text-[11px] text-dashboard-muted">
-                    {tab === 'achievements'
-                      ? 'Achievements earned while focused will appear here to view anytime.'
-                      : 'Collaborator joins, permission updates, and badges will appear here.'}
+                    Collaborator joins and permission updates will appear here.
                   </p>
                 </div>
               ) : (

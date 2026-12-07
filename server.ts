@@ -7,11 +7,7 @@ import crypto from 'crypto';
 import { WebSocketServer, WebSocket } from 'ws';
 import { createRemoteJWKSet, jwtVerify } from 'jose';
 import { parsePixelAvatar } from './src/lib/pixelAvatar.ts';
-import {
-  ImportError,
-  importMindMapFromPdfBuffer,
-  importMindMapFromUrl,
-} from './server/importMap.ts';
+import { ImportError } from './server/importMap.ts';
 import {
   getPublicationVersionInfo,
   getWindowsReleaseMetadata,
@@ -988,40 +984,6 @@ async function requireAuthenticatedUser(
 async function startServer(): Promise<void> {
   const app = express();
 
-  app.post('/api/import/pdf', express.json({ limit: '16mb' }), async (req, res) => {
-    const authUser = await requireAuthenticatedUser(req, res);
-    if (!authUser) return;
-
-    try {
-      const body = (req.body || {}) as Record<string, unknown>;
-      const rawBase64 = typeof body.dataBase64 === 'string' ? body.dataBase64.trim() : '';
-      const filename = typeof body.filename === 'string' ? body.filename.trim().slice(0, 180) : 'document.pdf';
-      const customTitle = typeof body.customTitle === 'string' ? body.customTitle.trim().slice(0, 120) : undefined;
-
-      if (!rawBase64) {
-        res.status(400).json({ error: 'Missing PDF file payload.', code: 'MISSING_PDF' });
-        return;
-      }
-
-      const cleanedBase64 = rawBase64.replace(/^data:application\/pdf;base64,/i, '');
-      if (cleanedBase64.length > 14_500_000) {
-        res.status(413).json({ error: 'PDF file exceeds the 10 MB limit.', code: 'FILE_TOO_LARGE' });
-        return;
-      }
-
-      const pdfBuffer = Buffer.from(cleanedBase64, 'base64');
-      const result = await importMindMapFromPdfBuffer(pdfBuffer, filename, customTitle);
-      res.json(result);
-    } catch (err) {
-      if (err instanceof ImportError) {
-        res.status(err.status).json({ error: err.message, code: err.code });
-        return;
-      }
-      const message = err instanceof Error ? err.message : 'Failed to import PDF.';
-      res.status(500).json({ error: message, code: 'IMPORT_FAILED' });
-    }
-  });
-
   app.use(express.json({ limit: '1mb' }));
 
   app.get('/api/health', (_req, res) => {
@@ -1092,30 +1054,6 @@ async function startServer(): Promise<void> {
     res.setHeader('Content-Disposition', `attachment; filename="${download.filename}"`);
     res.setHeader('Content-Length', String(download.sizeBytes));
     res.sendFile(download.filePath);
-  });
-
-  app.post('/api/import/link', async (req, res) => {
-    const authUser = await requireAuthenticatedUser(req, res);
-    if (!authUser) return;
-
-    try {
-      const body = (req.body || {}) as Record<string, unknown>;
-      const rawUrl = typeof body.url === 'string' ? body.url.trim() : '';
-      if (!rawUrl || rawUrl.length > 2048) {
-        res.status(400).json({ error: 'Please provide a valid URL.', code: 'INVALID_URL' });
-        return;
-      }
-
-      const result = await importMindMapFromUrl(rawUrl);
-      res.json(result);
-    } catch (err) {
-      if (err instanceof ImportError) {
-        res.status(err.status).json({ error: err.message, code: err.code });
-        return;
-      }
-      const message = err instanceof Error ? err.message : 'Failed to import link.';
-      res.status(500).json({ error: message, code: 'IMPORT_FAILED' });
-    }
   });
 
   app.post('/api/link-preview', async (req, res) => {
@@ -1577,11 +1515,11 @@ async function startServer(): Promise<void> {
   }
 
   httpServer.listen(PORT, '0.0.0.0', () => {
-    console.log(`MindWeave server listening on http://0.0.0.0:${PORT}`);
+    console.log(`Flexge LiveBoard server listening on http://0.0.0.0:${PORT}`);
   });
 }
 
 startServer().catch((err) => {
-  console.error('Failed to start MindWeave server:', err);
+  console.error('Failed to start Flexge LiveBoard server:', err);
   process.exit(1);
 });

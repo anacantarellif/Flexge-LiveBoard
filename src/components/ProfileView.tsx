@@ -4,7 +4,6 @@ import { AnimatePresence, motion } from 'motion/react';
 import {
   AlertTriangle,
   ArrowLeft,
-  Award,
   Check,
   CheckCircle2,
   Circle,
@@ -13,7 +12,6 @@ import {
   Loader2,
   MapPin,
   ShieldAlert,
-  Sparkles,
   Trash2,
   UserRoundPen,
   X,
@@ -24,31 +22,23 @@ import {
   sanitizeWebsiteUrl,
   updateUserProfile,
 } from '../lib/firestoreSync';
-import type {
-  AchievementDefinition,
-  AchievementTrack,
-  GamificationSummary,
-} from '../lib/gamification';
+import { computeProfileChecklist } from '../lib/gamification';
 import type { PixelAvatarConfig } from '../lib/pixelAvatar';
 import type { MindMapMeta, UserProfileDoc, WorkspaceMeta } from '../types/mindmap';
-import { AchievementEmblem3D } from './AchievementEmblem3D';
 import { PixelAvatar } from './PixelAvatar';
 
-type ProfileTab = 'details' | 'achievements' | 'account';
-type TrackFilter = 'all' | AchievementTrack;
+type ProfileTab = 'details' | 'account';
 
 interface ProfileViewProps {
   user: User;
   profile: UserProfileDoc | null;
   maps: MindMapMeta[];
   workspaces: WorkspaceMeta[];
-  gamification: GamificationSummary;
   avatar: PixelAvatarConfig;
   appTheme: AppTheme;
   initialTab?: ProfileTab;
   onBack: () => void;
   onCustomizeAvatar: () => void;
-  onInspectAchievement: (achievement: AchievementDefinition) => void;
   onProfileSaved?: () => void;
 }
 
@@ -57,16 +47,13 @@ export function ProfileView({
   profile,
   maps,
   workspaces,
-  gamification,
   avatar,
   initialTab = 'details',
   onBack,
   onCustomizeAvatar,
-  onInspectAchievement,
   onProfileSaved,
 }: ProfileViewProps) {
   const [activeTab, setActiveTab] = useState<ProfileTab>(initialTab);
-  const [trackFilter, setTrackFilter] = useState<TrackFilter>('all');
 
   // Profile form drafts
   const resolvedName =
@@ -195,9 +182,7 @@ export function ProfileView({
   const ownedMapsCount = maps.filter((m) => m.ownerId === user.uid).length;
   const ownedWorkspacesCount = workspaces.filter((ws) => ws.ownerId === user.uid).length;
 
-  const filteredAchievements = gamification.achievements.filter(
-    (item) => trackFilter === 'all' || item.definition.track === trackFilter
-  );
+  const profileProgress = computeProfileChecklist(profile);
 
   const memberSince = user.metadata.creationTime
     ? new Date(user.metadata.creationTime).toLocaleDateString('en-US', {
@@ -221,19 +206,10 @@ export function ProfileView({
           </button>
           <div className="hidden items-center gap-2 text-xs text-dashboard-muted sm:flex">
             <span>/</span>
-            <span className="font-medium text-dashboard-text">Profile & Achievements</span>
+            <span className="font-medium text-dashboard-text">Profile</span>
           </div>
         </div>
 
-        <div className="flex shrink-0 items-center gap-3 text-xs tabular-nums text-dashboard-muted">
-          <span className="font-semibold text-dashboard-text">
-            Level {gamification.level} · {gamification.levelTitle}
-          </span>
-          <span className="hidden sm:inline">·</span>
-          <span className="hidden sm:inline">
-            {gamification.totalXp} / {gamification.maxXp} XP
-          </span>
-        </div>
       </header>
 
       <main className="mx-auto w-full max-w-5xl px-4 py-8 sm:px-6 lg:px-8">
@@ -248,7 +224,7 @@ export function ProfileView({
                 <button
                   type="button"
                   onClick={onCustomizeAvatar}
-                  aria-label="Customize 3D avatar"
+                  aria-label="Customize avatar"
                   className="absolute -bottom-1 -right-1 grid size-8 cursor-pointer place-items-center rounded-full border border-dashboard-border bg-dashboard-surface text-dashboard-accent shadow-md transition-colors hover:border-dashboard-focus hover:bg-dashboard-active"
                 >
                   <UserRoundPen className="size-3.5" />
@@ -297,74 +273,11 @@ export function ProfileView({
                 className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-dashboard-border bg-dashboard-bg px-3.5 py-2 text-xs font-semibold text-dashboard-text transition-colors hover:border-dashboard-border-hover whitespace-nowrap"
               >
                 <UserRoundPen className="size-3.5 text-dashboard-accent" />
-                <span>Customize 3D Avatar</span>
+                <span>Customize Avatar</span>
               </button>
             </div>
           </div>
 
-          {/* Level & XP Bar + Key Real Stats */}
-          <div className="mt-6 border-t border-dashboard-border pt-5">
-            <div className="flex flex-wrap items-baseline justify-between gap-2 text-xs">
-              <div className="flex items-center gap-2">
-                <Award className="size-4 text-dashboard-accent" />
-                <span className="font-semibold text-dashboard-text">
-                  Level {gamification.level} · {gamification.levelTitle}
-                </span>
-              </div>
-              <span className="tabular-nums text-dashboard-muted">
-                {gamification.xpForNextLevel > 0
-                  ? `${gamification.xpIntoLevel} / ${gamification.xpForNextLevel} XP to Level ${gamification.level + 1}`
-                  : `Max Level Reached · ${gamification.totalXp} XP`}
-              </span>
-            </div>
-
-            <div className="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-dashboard-raised">
-              <motion.div
-                initial={false}
-                animate={{ width: `${gamification.levelProgressPct}%` }}
-                transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-                className="h-full rounded-full bg-dashboard-primary"
-              />
-            </div>
-
-            <div className="mt-5 grid grid-cols-2 gap-4 sm:grid-cols-4">
-              <div>
-                <p className="text-[11px] font-medium uppercase tracking-wider text-dashboard-muted">
-                  Maps Created
-                </p>
-                <p className="mt-1 font-display text-xl font-bold tabular-nums text-dashboard-text">
-                  {gamification.stats.mapsCreated}
-                </p>
-              </div>
-              <div>
-                <p className="text-[11px] font-medium uppercase tracking-wider text-dashboard-muted">
-                  Invites Shared
-                </p>
-                <p className="mt-1 font-display text-xl font-bold tabular-nums text-dashboard-text">
-                  {gamification.stats.invitesAndShares}
-                </p>
-              </div>
-              <div>
-                <p className="text-[11px] font-medium uppercase tracking-wider text-dashboard-muted">
-                  Profile Complete
-                </p>
-                <p className="mt-1 font-display text-xl font-bold tabular-nums text-dashboard-text">
-                  {gamification.profileCompletionPct}%
-                </p>
-              </div>
-              <div>
-                <p className="text-[11px] font-medium uppercase tracking-wider text-dashboard-muted">
-                  3D Badges
-                </p>
-                <p className="mt-1 font-display text-xl font-bold tabular-nums text-dashboard-text">
-                  {gamification.unlockedCount}
-                  <span className="text-sm font-medium text-dashboard-muted">
-                    /{gamification.totalCount}
-                  </span>
-                </p>
-              </div>
-            </div>
-          </div>
         </section>
 
         {/* Section Tabs */}
@@ -376,10 +289,6 @@ export function ProfileView({
           {(
             [
               { id: 'details', label: 'Profile Details' },
-              {
-                id: 'achievements',
-                label: `Achievements (${gamification.unlockedCount}/${gamification.totalCount})`,
-              },
               { id: 'account', label: 'Account & Security' },
             ] as const
           ).map((tab) => {
@@ -421,7 +330,7 @@ export function ProfileView({
                   Personal Information
                 </h2>
                 <p className="mt-0.5 text-xs text-dashboard-muted">
-                  Your display name is shown across mind maps, workspaces, and live collaboration cursors.
+                  Your display name is shown across lesson decks, class folders, and live collaboration cursors.
                 </p>
               </div>
 
@@ -579,7 +488,7 @@ export function ProfileView({
               </div>
             </form>
 
-            {/* Right Rail: Profile Completion Checklist + Recent Earned Emblems */}
+            {/* Right Rail: Profile Completion Checklist */}
             <aside className="space-y-6 lg:col-span-4">
               <div className="rounded-2xl border border-dashboard-border bg-dashboard-surface p-5">
                 <div className="flex items-center justify-between gap-2">
@@ -587,17 +496,17 @@ export function ProfileView({
                     Profile Completeness
                   </h3>
                   <span className="text-xs font-semibold tabular-nums text-dashboard-accent">
-                    {gamification.profileCompletionPct}%
+                    {profileProgress.completionPct}%
                   </span>
                 </div>
                 <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-dashboard-raised">
                   <div
                     className="h-full rounded-full bg-emerald-500 transition-all duration-300"
-                    style={{ width: `${gamification.profileCompletionPct}%` }}
+                    style={{ width: `${profileProgress.completionPct}%` }}
                   />
                 </div>
                 <ul className="mt-4 space-y-2.5">
-                  {gamification.profileChecklist.map((item) => (
+                  {profileProgress.checklist.map((item) => (
                     <li
                       key={item.id}
                       className="flex items-center gap-2.5 text-xs text-dashboard-text"
@@ -619,208 +528,12 @@ export function ProfileView({
                     </li>
                   ))}
                 </ul>
-                <p className="mt-4 border-t border-dashboard-border pt-3 text-[11px] leading-relaxed text-dashboard-muted">
-                  Complete all 4 fields to earn the <strong className="text-dashboard-text">Complete Identity</strong> 3D emblem (+200 XP).
-                </p>
-              </div>
-
-              <div className="rounded-2xl border border-dashboard-border bg-dashboard-surface p-5">
-                <div className="flex items-center justify-between gap-2">
-                  <h3 className="font-display text-sm font-semibold text-dashboard-text">
-                    Earned 3D Emblems
-                  </h3>
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab('achievements')}
-                    className="cursor-pointer text-xs font-medium text-dashboard-accent hover:underline"
-                  >
-                    See all
-                  </button>
-                </div>
-
-                {gamification.unlockedCount === 0 ? (
-                  <p className="mt-3 text-xs leading-relaxed text-dashboard-muted">
-                    Save your profile, create a mind map, or share an invite link to unlock your first 3D emblem.
-                  </p>
-                ) : (
-                  <div className="mt-4 flex flex-wrap items-center gap-2">
-                    {gamification.achievements
-                      .filter((a) => a.unlocked)
-                      .slice(0, 6)
-                      .map((item) => (
-                        <button
-                          key={item.definition.id}
-                          type="button"
-                          onClick={() => onInspectAchievement(item.definition)}
-                          title={`${item.definition.title} (+${item.definition.xp} XP)`}
-                          className="cursor-pointer rounded-xl p-1 transition-transform hover:scale-105"
-                        >
-                          <AchievementEmblem3D
-                            achievementId={item.definition.id}
-                            tier={item.definition.tier}
-                            unlocked
-                            size={54}
-                          />
-                        </button>
-                      ))}
-                  </div>
-                )}
               </div>
             </aside>
           </div>
         )}
 
-        {/* TAB 2: Achievements & Gamification Progress */}
-        {activeTab === 'achievements' && (
-          <div className="mt-6 space-y-6">
-            {/* Progression Tracks */}
-            <section className="rounded-2xl border border-dashboard-border bg-dashboard-surface p-6">
-              <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <h2 className="font-display text-lg font-semibold text-dashboard-text">
-                    Progression Tracks
-                  </h2>
-                  <p className="mt-0.5 text-xs text-dashboard-muted">
-                    Earn XP and unlock sculpted 3D emblems as you build mind maps, refine your profile, and invite collaborators.
-                  </p>
-                </div>
-                <span className="text-xs font-semibold tabular-nums text-dashboard-accent">
-                  {gamification.totalXp} / {gamification.maxXp} Total XP
-                </span>
-              </div>
-
-              <div className="divide-y divide-dashboard-border">
-                {gamification.tracks.map((track) => (
-                  <div
-                    key={track.id}
-                    className="py-3.5 first:pt-1 last:pb-1"
-                  >
-                    <div className="flex items-center justify-between gap-2 text-xs">
-                      <span className="font-semibold text-dashboard-text">{track.label}</span>
-                      <span className="tabular-nums text-dashboard-muted">
-                        {track.detail} · <strong className="text-dashboard-text">{track.progressPct}%</strong>
-                      </span>
-                    </div>
-                    <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-dashboard-raised">
-                      <motion.div
-                        initial={false}
-                        animate={{ width: `${track.progressPct}%` }}
-                        transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
-                        className="h-full rounded-full bg-dashboard-primary"
-                      />
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </section>
-
-            {/* 3D Emblems Gallery */}
-            <section>
-              <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-                <h2 className="font-display text-lg font-semibold text-dashboard-text">
-                  3D Achievement Emblems
-                </h2>
-
-                <div className="flex items-center gap-1 rounded-xl border border-dashboard-border bg-dashboard-surface p-1">
-                  {(
-                    [
-                      { id: 'all', label: 'All' },
-                      { id: 'creation', label: 'Maps' },
-                      { id: 'collaboration', label: 'Sharing' },
-                      { id: 'profile', label: 'Profile' },
-                    ] as const
-                  ).map((item) => {
-                    const active = trackFilter === item.id;
-                    return (
-                      <button
-                        key={item.id}
-                        type="button"
-                        onClick={() => setTrackFilter(item.id)}
-                        className={`cursor-pointer rounded-lg px-3 py-1 text-xs font-semibold transition-colors whitespace-nowrap ${
-                          active
-                            ? 'bg-dashboard-active text-dashboard-accent'
-                            : 'text-dashboard-muted hover:text-dashboard-text'
-                        }`}
-                      >
-                        {item.label}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                {filteredAchievements.map(({ definition, current, target, progressPct, unlocked }) => (
-                  <div
-                    key={definition.id}
-                    onClick={() => {
-                      if (unlocked) onInspectAchievement(definition);
-                    }}
-                    role={unlocked ? 'button' : undefined}
-                    tabIndex={unlocked ? 0 : undefined}
-                    onKeyDown={(e) => {
-                      if (unlocked && (e.key === 'Enter' || e.key === ' ')) {
-                        e.preventDefault();
-                        onInspectAchievement(definition);
-                      }
-                    }}
-                    className={`group flex flex-col items-center rounded-2xl border p-5 text-center transition-colors ${
-                      unlocked
-                        ? 'cursor-pointer border-dashboard-border bg-dashboard-surface hover:border-dashboard-focus'
-                        : 'border-dashboard-border/75 bg-dashboard-surface/65'
-                    }`}
-                  >
-                    <AchievementEmblem3D
-                      achievementId={definition.id}
-                      tier={definition.tier}
-                      unlocked={unlocked}
-                      size={92}
-                      interactive={unlocked}
-                    />
-
-                    <h3 className="mt-3 font-display text-sm font-semibold text-dashboard-text">
-                      {definition.title}
-                    </h3>
-                    <p className="mt-1 text-xs leading-relaxed text-dashboard-muted">
-                      {definition.description}
-                    </p>
-
-                    <div className="mt-auto w-full pt-4">
-                      {unlocked ? (
-                        <div className="flex items-center justify-between border-t border-dashboard-border pt-3 text-[11px] font-semibold">
-                          <span className="inline-flex items-center gap-1 text-dashboard-accent">
-                            <Sparkles className="size-3" />
-                            Unlocked
-                          </span>
-                          <span className="tabular-nums text-dashboard-muted">
-                            +{definition.xp} XP
-                          </span>
-                        </div>
-                      ) : (
-                        <div className="space-y-1.5 border-t border-dashboard-border pt-3">
-                          <div className="flex items-center justify-between text-[11px] tabular-nums text-dashboard-muted">
-                            <span>
-                              {current}/{target} {definition.unitLabel}
-                            </span>
-                            <span>+{definition.xp} XP</span>
-                          </div>
-                          <div className="h-1.5 w-full overflow-hidden rounded-full bg-dashboard-raised">
-                            <div
-                              className="h-full rounded-full bg-dashboard-primary/70 transition-all duration-300"
-                              style={{ width: `${progressPct}%` }}
-                            />
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </section>
-          </div>
-        )}
-
-        {/* TAB 3: Account & Security (Danger Zone) */}
+        {/* TAB 2: Account & Security (Danger Zone) */}
         {activeTab === 'account' && (
           <div className="mt-6 space-y-6">
             <section className="rounded-2xl border border-dashboard-border bg-dashboard-surface p-6">
@@ -843,7 +556,7 @@ export function ProfileView({
                 <div className="flex flex-col justify-between gap-1 py-3 sm:flex-row sm:items-center">
                   <dt className="text-xs font-medium text-dashboard-muted">Owned content</dt>
                   <dd className="tabular-nums text-dashboard-text">
-                    {ownedMapsCount} {ownedMapsCount === 1 ? 'mind map' : 'mind maps'} ·{' '}
+                    {ownedMapsCount} {ownedMapsCount === 1 ? 'lesson deck' : 'lesson decks'} ·{' '}
                     {ownedWorkspacesCount}{' '}
                     {ownedWorkspacesCount === 1 ? 'workspace' : 'workspaces'}
                   </dd>
@@ -860,8 +573,8 @@ export function ProfileView({
                     <h2 className="font-display text-base font-semibold">Delete Account</h2>
                   </div>
                   <p className="mt-1.5 text-xs leading-relaxed text-dashboard-muted">
-                    Permanently remove your Flexge Live Board account, your profile details, all earned
-                    achievements, and every lesson deck ({ownedMapsCount}) and class folder (
+                    Permanently remove your Flexge Live Board account, your profile details and every
+                    lesson deck ({ownedMapsCount}) and class folder (
                     {ownedWorkspacesCount}) you own. This action cannot be undone.
                   </p>
                 </div>
@@ -932,14 +645,14 @@ export function ProfileView({
               <p className="mt-3 text-xs leading-relaxed text-dashboard-muted">
                 This will immediately delete{' '}
                 <strong className="text-dashboard-text">
-                  {ownedMapsCount} {ownedMapsCount === 1 ? 'mind map' : 'mind maps'}
+                  {ownedMapsCount} {ownedMapsCount === 1 ? 'lesson deck' : 'lesson decks'}
                 </strong>
                 ,{' '}
                 <strong className="text-dashboard-text">
                   {ownedWorkspacesCount}{' '}
                   {ownedWorkspacesCount === 1 ? 'workspace' : 'workspaces'}
                 </strong>
-                , your profile, your 3D badges, and your sign-in credentials. You may be asked to
+                , your profile, and your sign-in credentials. You may be asked to
                 confirm your Google sign-in before deletion completes.
               </p>
 

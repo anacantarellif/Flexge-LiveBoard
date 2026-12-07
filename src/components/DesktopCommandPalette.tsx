@@ -30,7 +30,7 @@ interface DesktopCommandPaletteProps {
   onSelectWorkspace: (workspaceId: string | null) => void;
   onCreateLesson: (templateId?: LessonTemplateId) => void;
   onToggleTheme: () => void;
-  onOpenProfile: (tab: 'details' | 'achievements' | 'account') => void;
+  onOpenProfile: (tab: 'details' | 'account') => void;
   onOpenDesktopInstall: () => void;
 }
 
@@ -148,18 +148,6 @@ export function DesktopCommandPalette({
         onSelect: () => {
           onToggleTheme();
           onClose();
-        },
-      },
-      {
-        id: 'action:achievements',
-        section: 'Actions',
-        label: 'View Achievements & XP',
-        subtitle: 'Open your teacher badges and progress',
-        keywords: 'achievements badges xp level gamification profile',
-        icon: 'badges',
-        onSelect: () => {
-          onClose();
-          onOpenProfile('achievements');
         },
       },
       {
