@@ -1,4 +1,4 @@
-name: Build & Publish MindWeave Windows Desktop
+name: Build & Publish Flexge LiveBoard Windows Desktop
 
 on:
   push:
@@ -13,7 +13,7 @@ on:
   workflow_dispatch:
     inputs:
       app_url:
-        description: 'Published MindWeave URL to bind into the Windows installer'
+        description: 'Published Flexge LiveBoard URL to bind into the Windows installer'
         required: false
         default: 'https://ais-pre-tsbczolpoboj4x5e5jt2zy-64793905690.us-west2.run.app'
 

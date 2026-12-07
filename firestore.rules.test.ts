@@ -1,5 +1,5 @@
 /**
- * Security Rules Specification & Verification Matrix for MindWeave
+ * Security Rules Specification & Verification Matrix for Flexge LiveBoard
  * Maps the 12 Dirty Dozen adversarial payloads against DRAFT_firestore.rules / firestore.rules.
  */
 

@@ -121,7 +121,7 @@
   }
 }
 
-/* MindWeave React Flow overrides for clean mind-map aesthetics */
+/* Flexge LiveBoard React Flow overrides for clean mind-map aesthetics */
 .react-flow,
 .react-flow__background {
   --xy-background-color: transparent !important;

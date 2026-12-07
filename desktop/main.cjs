@@ -38,7 +38,7 @@ const UPDATE_FEED_URL = resolveSafeHttpsOrLocalUrl(
   `${APP_URL}/api/desktop/updates/win`
 );
 
-// Required on Windows 10/11 so native notifications show the MindWeave identity in Action Center
+// Required on Windows 10/11 so native notifications show the Flexge LiveBoard identity in Action Center
 app.setAppUserModelId('app.mindweave.desktop');
 
 let mainWindow = null;
@@ -141,15 +141,15 @@ function setUpdateState(nextState) {
 function getTrayTooltip() {
   if (focusModeEnabled) {
     return unreadCount > 0
-      ? `MindWeave — Focus Mode (${unreadCount} unread)`
-      : 'MindWeave — Focus Mode active';
+      ? `Flexge LiveBoard — Focus Mode (${unreadCount} unread)`
+      : 'Flexge LiveBoard — Focus Mode active';
   }
   if (unreadCount > 0) {
     return unreadCount === 1
-      ? 'MindWeave — 1 unread notification'
-      : `MindWeave — ${unreadCount} unread notifications`;
+      ? 'Flexge LiveBoard — 1 unread notification'
+      : `Flexge LiveBoard — ${unreadCount} unread notifications`;
   }
-  return 'MindWeave Desktop';
+  return 'Flexge LiveBoard Desktop';
 }
 
 function updateTrayMenu() {
@@ -165,19 +165,12 @@ function updateTrayMenu() {
 
   const contextMenu = Menu.buildFromTemplate([
     {
-      label: 'Open MindWeave',
+      label: 'Open Flexge LiveBoard',
       click: () => showAndFocusWindow(),
     },
     { type: 'separator' },
     {
-      label: 'New Mind Map',
-      click: () => {
-        showAndFocusWindow();
-        emitToRenderer('desktop:tray-action', { action: 'new-mindmap' });
-      },
-    },
-    {
-      label: 'New Whiteboard',
+      label: 'New Lesson',
       click: () => {
         showAndFocusWindow();
         emitToRenderer('desktop:tray-action', { action: 'new-whiteboard' });
@@ -211,7 +204,7 @@ function updateTrayMenu() {
     },
     { type: 'separator' },
     {
-      label: 'Quit MindWeave',
+      label: 'Quit Flexge LiveBoard',
       click: () => {
         isQuitting = true;
         app.quit();
@@ -243,7 +236,7 @@ function showWindowsNativeNotification(payload) {
   const title =
     typeof payload.title === 'string' && payload.title.trim()
       ? payload.title.trim().slice(0, 120)
-      : 'MindWeave';
+      : 'Flexge LiveBoard';
   const body =
     typeof payload.body === 'string' && payload.body.trim()
       ? payload.body.trim().slice(0, 240)
@@ -303,7 +296,7 @@ function setupAutoUpdater() {
         status: 'available',
         version: info?.version || app.getVersion(),
         progress: 0,
-        message: `Downloading MindWeave v${info?.version || ''}...`,
+        message: `Downloading Flexge LiveBoard v${info?.version || ''}...`,
       });
     });
 
@@ -312,7 +305,7 @@ function setupAutoUpdater() {
         status: 'up-to-date',
         version: app.getVersion(),
         progress: 0,
-        message: 'MindWeave Desktop is up to date.',
+        message: 'Flexge LiveBoard Desktop is up to date.',
       });
     });
 
@@ -330,12 +323,12 @@ function setupAutoUpdater() {
         status: 'downloaded',
         version: nextVersion,
         progress: 100,
-        message: `MindWeave v${nextVersion} is ready to install.`,
+        message: `Flexge LiveBoard v${nextVersion} is ready to install.`,
       });
 
       if (!focusModeEnabled && Notification.isSupported()) {
         const notice = new Notification({
-          title: 'MindWeave update ready',
+          title: 'Flexge LiveBoard update ready',
           body: `Version ${nextVersion} downloaded. Click to restart and apply.`,
           icon: resolveAppIconPath() || undefined,
         });
@@ -365,7 +358,7 @@ async function checkForNativeUpdates(manual = false) {
       version: app.getVersion(),
       progress: 0,
       message: manual
-        ? 'Connected to live MindWeave publication.'
+        ? 'Connected to live Flexge LiveBoard publication.'
         : '',
     };
     setUpdateState(devState);
@@ -393,7 +386,7 @@ function createWindow() {
     height: 860,
     minWidth: 960,
     minHeight: 620,
-    title: 'MindWeave',
+    title: 'Flexge LiveBoard',
     icon: resolveAppIconPath() || undefined,
     backgroundColor: '#090d16',
     titleBarStyle: process.platform === 'darwin' ? 'hiddenInset' : 'default',
@@ -450,7 +443,7 @@ function createWindow() {
       if (!shownTrayHint && !focusModeEnabled && Notification.isSupported()) {
         shownTrayHint = true;
         const trayNotice = new Notification({
-          title: 'MindWeave is running in the tray',
+          title: 'Flexge LiveBoard is running in the tray',
           body: 'You will keep receiving board notifications and automatic updates.',
           icon: resolveAppIconPath() || undefined,
           silent: true,
